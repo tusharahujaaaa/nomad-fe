@@ -4,8 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { AlertCircle, Loader } from "lucide-react";
+import { login } from "../services/auth";
+import { useAuth } from "../context/AuthContext";
 
 export default function Login() {
+  const { loginUser } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -28,7 +31,12 @@ export default function Login() {
       // localStorage.setItem('token', data.token);
 
       // For demo purposes
-      localStorage.setItem("token", "demo_token_" + Date.now());
+      const res = await login({ email, password });
+
+      const { token, user } = res.data.data;
+      console.log(token, user);
+      loginUser(token, user);
+      // localStorage.setItem("token", "demo_token_" + Date.now());
       navigate("/dashboard");
     } catch (err) {
       setError("Failed to login. Please try again.");

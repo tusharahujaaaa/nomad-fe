@@ -4,8 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { AlertCircle, Loader } from "lucide-react";
+import { signup } from "../services/auth";
+import { useAuth } from "../context/AuthContext";
 
 export default function Signup() {
+  const { loginUser } = useAuth();
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -36,9 +39,15 @@ export default function Signup() {
       // localStorage.setItem('token', data.token);
 
       // For demo purposes
-      localStorage.setItem("token", "demo_token_" + Date.now());
+      // localStorage.setItem("token", "demo_token_" + Date.now());
+      const res = await signup({ name, email, password });
+
+      const { token, user } = res.data.data;
+      console.log(res.data.data);
+      loginUser(token, user);
       navigate("/dashboard");
     } catch (err) {
+      console.log(err);
       setError("Failed to create account. Please try again.");
     } finally {
       setLoading(false);
