@@ -6,32 +6,13 @@ import { AllocationBreakdown } from "@/components/dashboard/AllocationBreakdown"
 import { TrendChart } from "@/components/dashboard/TrendChart";
 import { MonthlySummary } from "@/components/dashboard/MonthlySummary";
 import { TrendingUp, TrendingDown, PiggyBank } from "lucide-react";
+import { getDashboard } from "@/services/dashboard";
 
 export default function Dashboard() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
-  const [dashboardData, setDashboardData] = useState({
-    safeToSpend: 45000,
-    remaining: 35000,
-    isWithinLimit: true,
-    totalIncome: 150000,
-    totalExpenses: 95000,
-    totalSavings: 55000,
-    taxAmount: 22500,
-    savingsAmount: 37500,
-    spendableAmount: 90000,
-    currentMonth: "April 2024",
-    monthlyIncome: 150000,
-    monthlyExpenses: 95000,
-    trendData: [
-      { month: "Oct", income: 140000, expenses: 85000 },
-      { month: "Nov", income: 155000, expenses: 92000 },
-      { month: "Dec", income: 180000, expenses: 110000 },
-      { month: "Jan", income: 160000, expenses: 98000 },
-      { month: "Feb", income: 150000, expenses: 88000 },
-      { month: "Mar", income: 150000, expenses: 95000 },
-    ],
-  });
+  const [dashboardData, setDashboardData] = useState<any>(null);
+  const [data, setData] = useState<any>(null);
 
   useEffect(() => {
     // Check if user is authenticated
@@ -41,28 +22,38 @@ export default function Dashboard() {
       return;
     }
 
-    // Simulate API call to fetch dashboard data
-    // Replace with actual API endpoint: GET /api/dashboard
     // const fetchData = async () => {
     //   try {
-    //     const response = await fetch('/api/dashboard', {
-    //       headers: { 'Authorization': `Bearer ${token}` }
-    //     });
-    //     const data = await response.json();
-    //     setDashboardData(data);
+    //     const res = await getDashboard();
+    //     setDashboardData(res.data.data);
+    //     setData(res.data.data);
+
+    //     console.log(res.data.data, dashboardData, data);
     //   } catch (error) {
-    //     console.error('Failed to fetch dashboard data:', error);
-    //   } finally {
-    //     setLoading(false);
+    //     console.error("Failed to fetch dashboard data:", error);
     //   }
     // };
     // fetchData();
-
-    // For demo purposes, just show the data
-    setLoading(false);
+    // Simulate API call to fetch dashboard data
+    // Replace with actual API endpoint: GET /api/dashboard
+    const fetchData = async () => {
+      try {
+        const response = await fetch("/api/dashboard", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await response.json();
+        setDashboardData(data);
+        console.log(data);
+      } catch (error) {
+        console.error("Failed to fetch dashboard data:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
   }, [navigate]);
 
-  if (loading) {
+  if (loading || !dashboardData) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary" />
