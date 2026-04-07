@@ -21,22 +21,10 @@ export default function Login() {
     setLoading(true);
 
     try {
-      // Simulate API call - replace with actual auth endpoint
-      // const response = await fetch('/api/login', {
-      //   method: 'POST',
-      //   headers: { 'Content-Type': 'application/json' },
-      //   body: JSON.stringify({ email, password })
-      // });
-      // const data = await response.json();
-      // localStorage.setItem('token', data.token);
-
-      // For demo purposes
       const res = await login({ email, password });
 
       const { token, user } = res.data.data;
-      console.log(token, user);
       loginUser(token, user);
-      // localStorage.setItem("token", "demo_token_" + Date.now());
       navigate("/dashboard");
     } catch (err) {
       setError("Failed to login. Please try again.");

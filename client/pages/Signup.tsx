@@ -29,25 +29,12 @@ export default function Signup() {
     setLoading(true);
 
     try {
-      // Simulate API call - replace with actual auth endpoint
-      // const response = await fetch('/api/signup', {
-      //   method: 'POST',
-      //   headers: { 'Content-Type': 'application/json' },
-      //   body: JSON.stringify({ name, email, password })
-      // });
-      // const data = await response.json();
-      // localStorage.setItem('token', data.token);
-
-      // For demo purposes
-      // localStorage.setItem("token", "demo_token_" + Date.now());
       const res = await signup({ name, email, password });
 
       const { token, user } = res.data.data;
-      console.log(res.data.data);
       loginUser(token, user);
       navigate("/dashboard");
     } catch (err) {
-      console.log(err);
       setError("Failed to create account. Please try again.");
     } finally {
       setLoading(false);

@@ -124,7 +124,6 @@ export default function Transactions() {
       };
 
       const res = await createTxn(newTransaction);
-      console.log(res, "res");
       setTransactions([newTransaction, ...transactions]);
       setAmount("");
       setDescription("");
