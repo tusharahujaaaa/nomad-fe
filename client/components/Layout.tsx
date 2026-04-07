@@ -44,7 +44,7 @@ export function Layout({ children }: LayoutProps) {
       icon: Wallet,
     },
     {
-      path: "",
+      path: "/account",
       label: "Account",
       icon: PiggyBank,
     },
@@ -58,7 +58,7 @@ export function Layout({ children }: LayoutProps) {
   const isActive = (path: string) => location.pathname === path;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       {/* Header */}
       <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="px-4 h-16 flex items-center justify-between">
@@ -140,10 +140,10 @@ export function Layout({ children }: LayoutProps) {
       </header>
 
       {/* Main Content */}
-      <main className="px-4 py-6 md:px-8 max-w-7xl mx-auto">{children}</main>
+      <main className="flex-1 px-4 py-6 md:px-8 max-w-7xl mx-auto w-full">{children}</main>
 
       {/* Footer */}
-      <footer className="border-t border-border bg-card/50 mt-12">
+      <footer className="border-t border-border bg-card/50">
         <div className="max-w-7xl mx-auto px-4 py-8 md:px-8 text-center text-sm text-muted-foreground">
           <p>© 2026 NomadLedger. All rights reserved.</p>
         </div>

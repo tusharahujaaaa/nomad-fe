@@ -1,17 +1,17 @@
+import dayjs from "dayjs";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import {
-  AlertCircle,
   Loader,
   Plus,
   ArrowUpRight,
   ArrowDownLeft,
   Trash2,
 } from "lucide-react";
-import { getTransactions } from "@/services/transaction";
+import { createTxn, getTransactions } from "@/services/transaction";
 import { getCategory } from "@/services/category";
 import {
   Select,
@@ -20,63 +20,30 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { getAccount } from "@/services/account";
 
 export interface Transaction {
   id: string;
   type: "income" | "expense";
-  amount: number;
+  originalAmount: number;
   description: string;
-  date: string;
-  category?: string;
+  category?: any;
+  transactionDate: string;
 }
 
 export default function Transactions() {
   const navigate = useNavigate();
-  const [transactions, setTransactions] = useState<Transaction[]>([
-    {
-      id: "1",
-      type: "income",
-      amount: 50000,
-      description: "Freelance Project",
-      date: "2024-04-15",
-      category: "Project Work",
-    },
-    {
-      id: "2",
-      type: "expense",
-      amount: 2500,
-      description: "Lunch",
-      date: "2024-04-14",
-      category: "Food",
-    },
-    {
-      id: "3",
-      type: "income",
-      amount: 30000,
-      description: "Consultation",
-      date: "2024-04-10",
-      category: "Consulting",
-    },
-    {
-      id: "4",
-      type: "expense",
-      amount: 5000,
-      description: "Internet Bill",
-      date: "2024-04-08",
-      category: "Utilities",
-    },
-  ]);
-  // const [category, setCategory]=userState
-
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [showIncomeForm, setShowIncomeForm] = useState(false);
   const [showExpenseForm, setShowExpenseForm] = useState(false);
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
   const [categoryList, setCategoryList] = useState([]);
-  const [source, setSource] = useState("");
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [loading, setLoading] = useState(false);
   const [category, setCategory] = useState("");
+  const [bankList, setBankList] = useState([]);
+  const [bank, setBank] = useState("");
 
   useEffect(() => {
     // Check if user is authenticated
@@ -88,8 +55,8 @@ export default function Transactions() {
     const fetchTxn = async () => {
       try {
         const res = await getTransactions();
-        // setTransactions(res.data.data);
-        console.log(res.data.data);
+        setTransactions(res?.data?.data);
+        fetchBank();
       } catch (err) {
       } finally {
       }
@@ -105,25 +72,35 @@ export default function Transactions() {
     } finally {
     }
   };
+
+  const fetchBank = async () => {
+    try {
+      const res = await getAccount();
+      setBankList(res?.data?.data);
+    } catch (err) {
+    } finally {
+    }
+  };
   const handleAddIncome = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
 
     try {
       // Simulate API call: POST /api/transactions
-      const newTransaction: Transaction = {
-        id: Date.now().toString(),
+      const newTransaction: any = {
         type: "income",
-        amount: Number(amount),
+        originalAmount: Number(amount),
         description,
-        date,
-        // category: category || "Income",
+        transactionDate: dayjs(date).toISOString(),
+        categoryId: category,
+        accountId: bank,
+        originalCurrency: "INR",
+        exchangeRate: 1,
       };
-
       setTransactions([newTransaction, ...transactions]);
       setAmount("");
       setDescription("");
-      // setCategory("");
+      const res = await createTxn(newTransaction);
       setDate(new Date().toISOString().split("T")[0]);
       setShowIncomeForm(false);
     } finally {
@@ -137,15 +114,17 @@ export default function Transactions() {
 
     try {
       // Simulate API call: POST /api/transactions
-      const newTransaction: Transaction = {
-        id: Date.now().toString(),
+      const newTransaction: any = {
         type: "expense",
-        amount: Number(amount),
+        originalAmount: Number(amount),
         description,
-        date,
-        category: category || "Other",
+        transactionDate: dayjs(date).toISOString(),
+        categoryId: category,
+        accountId: bank,
       };
 
+      const res = await createTxn(newTransaction);
+      console.log(res, "res");
       setTransactions([newTransaction, ...transactions]);
       setAmount("");
       setDescription("");
@@ -163,11 +142,11 @@ export default function Transactions() {
 
   const totalIncome = transactions
     .filter((t) => t.type === "income")
-    .reduce((sum, t) => sum + t.amount, 0);
+    .reduce((sum, t) => sum + t.originalAmount, 0);
 
   const totalExpenses = transactions
     .filter((t) => t.type === "expense")
-    .reduce((sum, t) => sum + t.amount, 0);
+    .reduce((sum, t) => sum + t.originalAmount, 0);
 
   return (
     <div className="max-w-4xl space-y-6">
@@ -274,17 +253,14 @@ export default function Transactions() {
 
                     <SelectContent>
                       {categoryList.map((c) => {
-                        return <SelectItem value={c.id}>{c.name}</SelectItem>;
+                        return (
+                          <SelectItem key={c.id} value={c.id}>
+                            {c.name}
+                          </SelectItem>
+                        );
                       })}
                     </SelectContent>
                   </Select>
-                  {/* <Input
-                    type="text"
-                    placeholder="e.g., Freelance Project"
-                    value={source}
-                    onChange={(e) => setCategory(e.target.value)}
-                    className="h-10"
-                  /> */}
                 </div>
               </div>
 
@@ -309,6 +285,28 @@ export default function Transactions() {
                     onChange={(e) => setDate(e.target.value)}
                     className="h-10"
                   />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium mb-2">
+                    Bank Account
+                  </label>
+                  <Select value={bank} onValueChange={setBank}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select Bank Account" />
+                    </SelectTrigger>
+
+                    <SelectContent>
+                      {bankList.map((c) => {
+                        return (
+                          <SelectItem key={c.id} value={c.id}>
+                            {c.name}
+                          </SelectItem>
+                        );
+                      })}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 
@@ -372,7 +370,11 @@ export default function Transactions() {
 
                     <SelectContent>
                       {categoryList.map((c) => {
-                        return <SelectItem value={c.id}>{c.name}</SelectItem>;
+                        return (
+                          <SelectItem key={c.id} value={c.id}>
+                            {c.name}
+                          </SelectItem>
+                        );
                       })}
                     </SelectContent>
                   </Select>
@@ -475,8 +477,10 @@ export default function Transactions() {
                         {transaction.description}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {transaction.category || "Uncategorized"} •{" "}
-                        {new Date(transaction.date).toLocaleDateString("en-IN")}
+                        {transaction.category?.name || "Uncategorized"} •{" "}
+                        {dayjs(transaction.transactionDate).format(
+                          "DD MMM YYYY",
+                        )}
                       </p>
                     </div>
                   </div>
@@ -490,7 +494,7 @@ export default function Transactions() {
                       }`}
                     >
                       {transaction.type === "income" ? "+" : "-"}₹
-                      {transaction.amount.toLocaleString("en-IN", {
+                      {transaction.originalAmount?.toLocaleString("en-IN", {
                         minimumFractionDigits: 0,
                         maximumFractionDigits: 0,
                       })}
