@@ -17,6 +17,7 @@ import Dashboard from "./pages/Dashboard";
 import Transactions from "./pages/Transactions";
 import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
+import Category from "./pages/Category";
 
 const queryClient = new QueryClient();
 
@@ -55,6 +56,14 @@ const App = () => (
                 element={
                   <Layout>
                     <Settings />
+                  </Layout>
+                }
+              />
+              <Route
+                path="/category"
+                element={
+                  <Layout>
+                    <Category />
                   </Layout>
                 }
               />

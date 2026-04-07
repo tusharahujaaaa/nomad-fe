@@ -11,8 +11,17 @@ import {
   ArrowDownLeft,
   Trash2,
 } from "lucide-react";
+import { getTransactions } from "@/services/transaction";
+import { getCategory } from "@/services/category";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
-interface Transaction {
+export interface Transaction {
   id: string;
   type: "income" | "expense";
   amount: number;
@@ -57,14 +66,17 @@ export default function Transactions() {
       category: "Utilities",
     },
   ]);
+  // const [category, setCategory]=userState
 
   const [showIncomeForm, setShowIncomeForm] = useState(false);
   const [showExpenseForm, setShowExpenseForm] = useState(false);
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
-  const [category, setCategory] = useState("");
+  const [categoryList, setCategoryList] = useState([]);
+  const [source, setSource] = useState("");
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [loading, setLoading] = useState(false);
+  const [category, setCategory] = useState("");
 
   useEffect(() => {
     // Check if user is authenticated
@@ -73,11 +85,26 @@ export default function Transactions() {
       navigate("/login");
       return;
     }
-
-    // Fetch transactions
-    // Replace with actual API endpoint: GET /api/transactions
+    const fetchTxn = async () => {
+      try {
+        const res = await getTransactions();
+        // setTransactions(res.data.data);
+        console.log(res.data.data);
+      } catch (err) {
+      } finally {
+      }
+    };
+    fetchTxn();
   }, [navigate]);
 
+  const fetchCategory = async (type) => {
+    try {
+      const res = await getCategory(type);
+      setCategoryList(res?.data?.data);
+    } catch (err) {
+    } finally {
+    }
+  };
   const handleAddIncome = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -90,13 +117,13 @@ export default function Transactions() {
         amount: Number(amount),
         description,
         date,
-        category: category || "Income",
+        // category: category || "Income",
       };
 
       setTransactions([newTransaction, ...transactions]);
       setAmount("");
       setDescription("");
-      setCategory("");
+      // setCategory("");
       setDate(new Date().toISOString().split("T")[0]);
       setShowIncomeForm(false);
     } finally {
@@ -147,9 +174,7 @@ export default function Transactions() {
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-3xl font-bold mb-2">Transactions</h1>
-        <p className="text-muted-foreground">
-          Manage your income and expenses
-        </p>
+        <p className="text-muted-foreground">Manage your income and expenses</p>
       </div>
 
       {/* Summary Stats */}
@@ -197,6 +222,7 @@ export default function Transactions() {
           onClick={() => {
             setShowIncomeForm(!showIncomeForm);
             setShowExpenseForm(false);
+            fetchCategory("income");
           }}
           className="flex-1 h-10 text-base font-semibold"
         >
@@ -207,6 +233,7 @@ export default function Transactions() {
           onClick={() => {
             setShowExpenseForm(!showExpenseForm);
             setShowIncomeForm(false);
+            fetchCategory("expense");
           }}
           variant="outline"
           className="flex-1 h-10 text-base font-semibold"
@@ -240,13 +267,24 @@ export default function Transactions() {
                   <label className="block text-sm font-medium mb-2">
                     Source
                   </label>
-                  <Input
+                  <Select value={category} onValueChange={setCategory}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select Category" />
+                    </SelectTrigger>
+
+                    <SelectContent>
+                      {categoryList.map((c) => {
+                        return <SelectItem value={c.id}>{c.name}</SelectItem>;
+                      })}
+                    </SelectContent>
+                  </Select>
+                  {/* <Input
                     type="text"
                     placeholder="e.g., Freelance Project"
-                    value={category}
+                    value={source}
                     onChange={(e) => setCategory(e.target.value)}
                     className="h-10"
-                  />
+                  /> */}
                 </div>
               </div>
 
@@ -327,13 +365,17 @@ export default function Transactions() {
                   <label className="block text-sm font-medium mb-2">
                     Category
                   </label>
-                  <Input
-                    type="text"
-                    placeholder="e.g., Food, Transport"
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                    className="h-10"
-                  />
+                  <Select value={category} onValueChange={setCategory}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select Category" />
+                    </SelectTrigger>
+
+                    <SelectContent>
+                      {categoryList.map((c) => {
+                        return <SelectItem value={c.id}>{c.name}</SelectItem>;
+                      })}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 
@@ -434,9 +476,7 @@ export default function Transactions() {
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {transaction.category || "Uncategorized"} •{" "}
-                        {new Date(transaction.date).toLocaleDateString(
-                          "en-IN"
-                        )}
+                        {new Date(transaction.date).toLocaleDateString("en-IN")}
                       </p>
                     </div>
                   </div>

@@ -22,20 +22,6 @@ export default function Dashboard() {
       return;
     }
 
-    // const fetchData = async () => {
-    //   try {
-    //     const res = await getDashboard();
-    //     setDashboardData(res.data.data);
-    //     setData(res.data.data);
-
-    //     console.log(res.data.data, dashboardData, data);
-    //   } catch (error) {
-    //     console.error("Failed to fetch dashboard data:", error);
-    //   }
-    // };
-    // fetchData();
-    // Simulate API call to fetch dashboard data
-    // Replace with actual API endpoint: GET /api/dashboard
     const fetchData = async () => {
       try {
         const response = await fetch("/api/dashboard", {

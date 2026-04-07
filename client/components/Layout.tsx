@@ -9,6 +9,7 @@ import {
   Menu,
   X,
   Wallet,
+  PiggyBank,
 } from "lucide-react";
 import { useState } from "react";
 
@@ -36,6 +37,16 @@ export function Layout({ children }: LayoutProps) {
       path: "/transactions",
       label: "Transactions",
       icon: Wallet,
+    },
+    {
+      path: "/category",
+      label: "Category",
+      icon: Wallet,
+    },
+    {
+      path: "",
+      label: "Account",
+      icon: PiggyBank,
     },
     {
       path: "/settings",
@@ -129,14 +140,12 @@ export function Layout({ children }: LayoutProps) {
       </header>
 
       {/* Main Content */}
-      <main className="px-4 py-6 md:px-8 max-w-7xl mx-auto">
-        {children}
-      </main>
+      <main className="px-4 py-6 md:px-8 max-w-7xl mx-auto">{children}</main>
 
       {/* Footer */}
       <footer className="border-t border-border bg-card/50 mt-12">
         <div className="max-w-7xl mx-auto px-4 py-8 md:px-8 text-center text-sm text-muted-foreground">
-          <p>© 2024 NomadLedger. All rights reserved.</p>
+          <p>© 2026 NomadLedger. All rights reserved.</p>
         </div>
       </footer>
     </div>
