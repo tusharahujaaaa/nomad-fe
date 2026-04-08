@@ -1,17 +1,17 @@
-import dayjs from "dayjs";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import {
+  AlertCircle,
   Loader,
   Plus,
   ArrowUpRight,
   ArrowDownLeft,
   Trash2,
 } from "lucide-react";
-import { createTxn, getTransactions } from "@/services/transaction";
+import { getTransactions, createTxn, deleteTxn } from "@/services/transaction";
 import { getCategory } from "@/services/category";
 import {
   Select,
@@ -27,82 +27,102 @@ export interface Transaction {
   type: "income" | "expense";
   originalAmount: number;
   description: string;
-  category?: any;
+  categoryId?: string;
+  bank?: string;
+  accountId?: string;
+  category?: string;
   transactionDate: string;
 }
 
 export default function Transactions() {
   const navigate = useNavigate();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  // const [category, setCategory]=userState
+
   const [showIncomeForm, setShowIncomeForm] = useState(false);
   const [showExpenseForm, setShowExpenseForm] = useState(false);
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
   const [categoryList, setCategoryList] = useState([]);
+  const [source, setSource] = useState("");
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [loading, setLoading] = useState(false);
   const [category, setCategory] = useState("");
   const [bankList, setBankList] = useState([]);
   const [bank, setBank] = useState("");
 
-  useEffect(() => {
-    // Check if user is authenticated
-    const token = localStorage.getItem("token");
-    if (!token) {
-      navigate("/login");
-      return;
-    }
-    const fetchTxn = async () => {
-      try {
-        const res = await getTransactions();
-        setTransactions(res?.data?.data);
-        fetchBank();
-      } catch (err) {
-      } finally {
-      }
-    };
-    fetchTxn();
-  }, [navigate]);
+  const [currency, setCurrency] = useState("INR");
 
-  const fetchCategory = async (type) => {
+  const fetchTxn = async () => {
+    try {
+      const res = await getTransactions();
+      if (res?.data?.data) {
+        setTransactions(res.data.data);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const fetchCategory = async (type: string) => {
     try {
       const res = await getCategory(type);
-      setCategoryList(res?.data?.data);
+      if (res?.data?.data) {
+        setCategoryList(res.data.data);
+      }
     } catch (err) {
-    } finally {
+      console.error(err);
     }
   };
 
   const fetchBank = async () => {
     try {
       const res = await getAccount();
-      setBankList(res?.data?.data);
+      if (res?.data?.data) {
+        setBankList(res.data.data);
+      }
     } catch (err) {
-    } finally {
+      console.error(err);
     }
   };
+
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      navigate("/login");
+      return;
+    }
+    fetchTxn();
+    fetchBank();
+  }, [navigate]);
+
   const handleAddIncome = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
 
     try {
-      // Simulate API call: POST /api/transactions
-      const newTransaction: any = {
+      const payload = {
         type: "income",
         originalAmount: Number(amount),
         description,
-        transactionDate: dayjs(date).toISOString(),
+        transactionDate: date,
         categoryId: category,
-        accountId: bank,
-        originalCurrency: "INR",
-        exchangeRate: 1,
+        bank,
+        originalCurrency: currency,
       };
-      setTransactions([newTransaction, ...transactions]);
+      
+      await createTxn(payload);
+      
       setAmount("");
       setDescription("");
-      const res = await createTxn(newTransaction);
+      setCategory("");
+      setBank("");
+      setCurrency("INR");
       setDate(new Date().toISOString().split("T")[0]);
       setShowIncomeForm(false);
+      fetchTxn();
+    } catch (err) {
+      console.error(err);
     } finally {
       setLoading(false);
     }
@@ -113,30 +133,37 @@ export default function Transactions() {
     setLoading(true);
 
     try {
-      // Simulate API call: POST /api/transactions
-      const newTransaction: any = {
+      const payload = {
         type: "expense",
         originalAmount: Number(amount),
         description,
-        transactionDate: dayjs(date).toISOString(),
+        transactionDate: date,
         categoryId: category,
-        accountId: bank,
+        originalCurrency: "INR",
       };
+      
+      await createTxn(payload);
 
-      const res = await createTxn(newTransaction);
-      setTransactions([newTransaction, ...transactions]);
       setAmount("");
       setDescription("");
       setCategory("");
       setDate(new Date().toISOString().split("T")[0]);
       setShowExpenseForm(false);
+      fetchTxn();
+    } catch (err) {
+      console.error(err);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleDelete = (id: string) => {
-    setTransactions(transactions.filter((t) => t.id !== id));
+  const handleDelete = async (id: string) => {
+    try {
+      await deleteTxn(id);
+      fetchTxn();
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   const totalIncome = transactions
@@ -232,14 +259,26 @@ export default function Transactions() {
                   <label className="block text-sm font-medium mb-2">
                     Amount
                   </label>
-                  <Input
-                    type="number"
-                    placeholder="Enter amount"
-                    value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                    className="h-10"
-                    required
-                  />
+                  <div className="flex gap-2">
+                    <Select value={currency} onValueChange={setCurrency}>
+                      <SelectTrigger className="w-[100px]">
+                        <SelectValue placeholder="Currency" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="INR">INR</SelectItem>
+                        <SelectItem value="USD">USD</SelectItem>
+                        <SelectItem value="EUR">EUR</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Input
+                      type="number"
+                      placeholder="Enter amount"
+                      value={amount}
+                      onChange={(e) => setAmount(e.target.value)}
+                      className="h-10 flex-1"
+                      required
+                    />
+                  </div>
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-2">
@@ -476,10 +515,10 @@ export default function Transactions() {
                         {transaction.description}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {transaction.category?.name || "Uncategorized"} •{" "}
-                        {dayjs(transaction.transactionDate).format(
-                          "DD MMM YYYY",
-                        )}
+                        {transaction.categoryId || "Uncategorized"} •{" "}
+                        {new Date(
+                          transaction.transactionDate,
+                        ).toLocaleDateString("en-IN")}
                       </p>
                     </div>
                   </div>
@@ -493,7 +532,7 @@ export default function Transactions() {
                       }`}
                     >
                       {transaction.type === "income" ? "+" : "-"}₹
-                      {transaction.originalAmount?.toLocaleString("en-IN", {
+                      {transaction.originalAmount.toLocaleString("en-IN", {
                         minimumFractionDigits: 0,
                         maximumFractionDigits: 0,
                       })}

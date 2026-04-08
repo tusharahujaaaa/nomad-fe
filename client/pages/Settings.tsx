@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { AlertCircle, Loader, CheckCircle } from "lucide-react";
+import { getSettings, updateSettings } from "@/services/settings";
 
 export default function Settings() {
   const navigate = useNavigate();
@@ -21,21 +22,18 @@ export default function Settings() {
       return;
     }
 
-    // Fetch current settings
-    // Replace with actual API endpoint: GET /api/settings
-    // const fetchSettings = async () => {
-    //   try {
-    //     const response = await fetch('/api/settings', {
-    //       headers: { 'Authorization': `Bearer ${token}` }
-    //     });
-    //     const data = await response.json();
-    //     setTaxPercentage(data.taxPercentage);
-    //     setSavingsPercentage(data.savingsPercentage);
-    //   } catch (error) {
-    //     console.error('Failed to fetch settings:', error);
-    //   }
-    // };
-    // fetchSettings();
+    const fetchSettings = async () => {
+      try {
+        const response = await getSettings();
+        if (response?.data?.data) {
+          setTaxPercentage(response.data.data.taxPercentage || 15);
+          setSavingsPercentage(response.data.data.savingsPercentage || 25);
+        }
+      } catch (error) {
+        console.error('Failed to fetch settings:', error);
+      }
+    };
+    fetchSettings();
   }, [navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -62,21 +60,11 @@ export default function Settings() {
     setLoading(true);
 
     try {
-      // Simulate API call
-      // Replace with actual API endpoint: POST /api/settings
-      // const response = await fetch('/api/settings', {
-      //   method: 'POST',
-      //   headers: {
-      //     'Content-Type': 'application/json',
-      //     'Authorization': `Bearer ${localStorage.getItem('token')}`
-      //   },
-      //   body: JSON.stringify({
-      //     taxPercentage,
-      //     savingsPercentage
-      //   })
-      // });
+      await updateSettings({
+        taxPercentage,
+        savingsPercentage
+      });
 
-      // For demo purposes
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3000);
     } catch (err) {
